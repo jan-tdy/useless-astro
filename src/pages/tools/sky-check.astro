@@ -63,6 +63,15 @@ const base = import.meta.env.BASE_URL;
     errorEl.style.display = msg ? 'block' : 'none';
   }
 
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
   async function search() {
     const query = place.value.trim();
     if (!query) return;
@@ -84,10 +93,10 @@ const base = import.meta.env.BASE_URL;
         return;
       }
       matchesEl.innerHTML = results
-        .map(
-          (r, i) =>
-            `<button type="button" class="secondary" data-i="${i}" style="margin:0.25rem 0.5rem 0.25rem 0;">${r.name}${r.admin1 ? ', ' + r.admin1 : ''}, ${r.country}</button>`
-        )
+        .map((r, i) => {
+          const label = [r.name, r.admin1, r.country].filter(Boolean).join(', ');
+          return `<button type="button" class="secondary" data-i="${i}" style="margin:0.25rem 0.5rem 0.25rem 0;">${escapeHtml(label)}</button>`;
+        })
         .join('');
       matchesEl.querySelectorAll('button').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -133,7 +142,7 @@ const base = import.meta.env.BASE_URL;
     showError('');
     forecastEl.innerHTML = '<p class="hint">Loading forecast…</p>';
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${latV}&longitude=${lonV}&hourly=cloudcover&forecast_days=2&timezone=auto`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${latV}&longitude=${lonV}&hourly=cloudcover&forecast_days=2&timezone=auto&timeformat=unixtime`;
       const res = await fetch(url);
       const data = await res.json();
       if (!res.ok || data.error) {
@@ -143,26 +152,29 @@ const base = import.meta.env.BASE_URL;
       }
       const times = data.hourly.time;
       const clouds = data.hourly.cloudcover;
-      const now = new Date();
+      const now = Date.now();
       const rows = times
-        .map((t, i) => ({ t: new Date(t), c: clouds[i] }))
-        .filter((r) => r.t >= now)
+        .map((timestamp, i) => ({ t: new Date(Number(timestamp) * 1000), c: clouds[i] }))
+        .filter((r) => Number.isFinite(r.t.getTime()) && Number.isFinite(r.c) && r.t.getTime() >= now)
         .slice(0, 24);
 
       const tz = data.timezone || '';
       forecastEl.innerHTML = `
-        <p class="hint">Timezone: ${tz}</p>
+        <p class="hint">Timezone: ${escapeHtml(tz)}</p>
         <table>
           <thead><tr><th>Local time</th><th>Cloud cover</th><th>Conditions</th></tr></thead>
           <tbody>
             ${rows
-              .map(
-                (r) => `<tr>
-                  <td>${r.t.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</td>
-                  <td>${r.c}%</td>
-                  <td>${cloudLabel(r.c)}</td>
-                </tr>`
-              )
+              .map((r) => {
+                const options = { weekday: 'short', hour: '2-digit', minute: '2-digit' };
+                if (tz) options.timeZone = tz;
+                const localTime = r.t.toLocaleString(undefined, options);
+                return `<tr>
+                  <td>${escapeHtml(localTime)}</td>
+                  <td>${escapeHtml(r.c)}%</td>
+                  <td>${escapeHtml(cloudLabel(r.c))}</td>
+                </tr>`;
+              })
               .join('')}
           </tbody>
         </table>
