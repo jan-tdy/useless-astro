@@ -257,7 +257,7 @@ T CrB,15:59:30,+25:55:13`;
     if (Number.isNaN(d)) return null;
     const m = parts[1] !== undefined ? Number(parts[1].replace(',', '.')) : 0;
     const sec = parts[2] !== undefined ? Number(parts[2].replace(',', '.')) : 0;
-    if (Number.isNaN(m) || Number.isNaN(sec)) return null;
+    if (Number.isNaN(m) || Number.isNaN(sec) || m < 0 || m >= 60 || sec < 0 || sec >= 60) return null;
     return sign * (Math.abs(d) + m / 60 + sec / 3600);
   }
 
@@ -467,6 +467,7 @@ T CrB,15:59:30,+25:55:13`;
       if (raCol !== undefined) {
         const h = parseRa(row[raCol], formatOf[raCol]);
         if (h === null) warnings.push(`Row ${rowNum} (${name}): could not parse RA "${row[raCol] || ''}".`);
+        else if (h < 0 || h >= 24) warnings.push(`Row ${rowNum} (${name}): RA ${h.toFixed(4)} hours is out of range (0 to less than 24) and was left blank.`);
         else raOut = formatRaHMS(h);
       }
 
