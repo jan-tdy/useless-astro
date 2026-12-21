@@ -112,6 +112,7 @@ const base = import.meta.env.BASE_URL;
   }
 
   function cloudLabel(pct) {
+    if (typeof pct !== 'number' || !Number.isFinite(pct)) return 'No data';
     if (pct < 20) return 'Clear';
     if (pct < 50) return 'Partly cloudy';
     if (pct < 80) return 'Mostly cloudy';
@@ -154,8 +155,8 @@ const base = import.meta.env.BASE_URL;
       const clouds = data.hourly.cloudcover;
       const now = Date.now();
       const rows = times
-        .map((timestamp, i) => ({ t: new Date(Number(timestamp) * 1000), c: clouds[i] }))
-        .filter((r) => Number.isFinite(r.t.getTime()) && Number.isFinite(r.c) && r.t.getTime() >= now)
+        .map((timestamp, i) => ({ t: new Date(Number(timestamp) * 1000), c: typeof clouds[i] === 'number' && Number.isFinite(clouds[i]) ? clouds[i] : null }))
+        .filter((r) => Number.isFinite(r.t.getTime()) && r.t.getTime() >= now)
         .slice(0, 24);
 
       const tz = data.timezone || '';
@@ -171,7 +172,7 @@ const base = import.meta.env.BASE_URL;
                 const localTime = r.t.toLocaleString(undefined, options);
                 return `<tr>
                   <td>${escapeHtml(localTime)}</td>
-                  <td>${escapeHtml(r.c)}%</td>
+                  <td>${r.c === null ? '—' : `${escapeHtml(r.c)}%`}</td>
                   <td>${escapeHtml(cloudLabel(r.c))}</td>
                 </tr>`;
               })
