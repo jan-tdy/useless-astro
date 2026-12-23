@@ -66,12 +66,15 @@ const base = import.meta.env.BASE_URL;
   const outSampling = document.getElementById('out-sampling');
 
   function arcminToDMString(totalArcmin) {
-    if (totalArcmin >= 60) {
-      const deg = Math.floor(totalArcmin / 60);
-      const rem = totalArcmin - deg * 60;
+    // Round to display precision (0.1′) first, then split, so values like
+    // 59.96 become 1° 0.0′ instead of 60.0′.
+    const tenths = Math.round(totalArcmin * 10);
+    if (tenths >= 600) {
+      const deg = Math.floor(tenths / 600);
+      const rem = (tenths - deg * 600) / 10;
       return `${deg}° ${rem.toFixed(1)}′`;
     }
-    return `${totalArcmin.toFixed(1)}′`;
+    return `${(tenths / 10).toFixed(1)}′`;
   }
 
   function samplingNote(arcsecPerPixel) {
